@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview - FileVault{% endblock %}
+
+{% block content %}
+
+<div class="page-header mb-4">
+  <h1 class="page-title"><i class="fas fa-tachometer-alt me-2"></i>System Overview</h1>
+  <p class="text-muted mb-0">Full visibility across all users and files.</p>
+</div>
+
+{# ── Stats ────────────────────────────────────────────────────────────── #}
+<div class="row g-3 mb-5">
+  <div class="col-sm-4">
+    <div class="stat-card stat-primary">
+      <div class="stat-icon"><i class="fas fa-users"></i></div>
+      <div class="stat-content">
+        <div class="stat-value">{{ total_users }}</div>
+        <div class="stat-label">Registered Users</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card stat-success">
+      <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+      <div class="stat-content">
+        <div class="stat-value">{{ total_files }}</div>
+        <div class="stat-label">Total Files Stored</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="stat-card stat-danger">
+      <div class="stat-icon"><i class="fas fa-shield-alt"></i></div>
+      <div class="stat-content">
+        <div class="stat-value">{{ total_admins }}</div>
+        <div class="stat-label">Admin Accounts</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  {# ── Recent uploads ────────────────────────────────────────────────── #}
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recent Uploads</h5>
+        <a href="{{ url_for('admin.files') }}" class="btn btn-sm btn-outline-primary">All Files</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_files %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>File</th>
+                  <th>Owner</th>
+                  <th>Type</th>
+                  <th>Uploaded</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for f in recent_files %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="file-icon {% if f.file_type == 'pdf' %}file-pdf{% else %}file-img{% endif %}">
+                        <i class="fas {% if f.file_type == 'pdf' %}fa-file-pdf{% else %}fa-file-image{% endif %}"></i>
+                      </div>
+                      {{ f.original_filename | truncate(38) }}
+                    </div>
+                  </td>
+                  <td>
+                    <a href="{{ url_for('admin.user_detail', user_id=f.user_id) }}" class="text-decoration-none">
+                      {{ f.owner.username }}
+                    </a>
+                  </td>
+                  <td>
+                    <span class="badge {% if f.file_type == 'pdf' %}badge-pdf{% else %}badge-img{% endif %}">
+                      {{ f.file_type | upper }}
+                    </span>
+                  </td>
+                  <td class="text-muted small">{{ f.uploaded_at.strftime('%b %d, %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state py-4">
+            <p class="text-muted mb-0">No files uploaded yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Recent users ─────────────────────────────────────────────────── #}
+  <div class="col-lg-4">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Newest Users</h5>
+        <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary">All Users</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for u in recent_users %}
+        <a
+          href="{{ url_for('admin.user_detail', user_id=u.id) }}"
+          class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3"
+        >
+          <div class="avatar-circle-sm flex-shrink-0">
+            <span>{{ u.username[0] | upper }}</span>
+          </div>
+          <div class="flex-grow-1 overflow-hidden">
+            <div class="fw-semibold text-truncate">{{ u.username }}</div>
+            <small class="text-muted text-truncate d-block">{{ u.email }}</small>
+          </div>
+          <span class="badge flex-shrink-0 {% if u.role == 'admin' %}bg-danger{% else %}bg-secondary{% endif %}">
+            {{ u.role }}
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

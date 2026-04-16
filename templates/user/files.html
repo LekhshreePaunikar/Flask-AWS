@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}My Files - FileVault{% endblock %}
+
+{% block content %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <h1 class="page-title mb-0"><i class="fas fa-folder me-2"></i>My Files</h1>
+  <a href="{{ url_for('user.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="fas fa-arrow-left me-1"></i>Dashboard
+  </a>
+</div>
+
+{# ── Filters ──────────────────────────────────────────────────────────── #}
+<div class="card mb-4 shadow-sm">
+  <div class="card-body py-3">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-auto">
+        <label class="form-label small text-muted mb-1">File type</label>
+        <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">All types</option>
+          <option value="pdf"   {% if file_type_filter == 'pdf'   %}selected{% endif %}>PDF</option>
+          <option value="image" {% if file_type_filter == 'image' %}selected{% endif %}>Images</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <a href="{{ url_for('user.files') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="fas fa-times me-1"></i>Clear
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── Files table ──────────────────────────────────────────────────────── #}
+<div class="card shadow-sm">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="text-muted small">{{ files.total }} file(s)</span>
+  </div>
+
+  <div class="card-body p-0">
+    {% if files.items %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Filename</th>
+              <th>Type</th>
+              <th>Size</th>
+              <th>Content-Type</th>
+              <th>Uploaded</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in files.items %}
+            <tr>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="file-icon {% if f.file_type == 'pdf' %}file-pdf{% else %}file-img{% endif %}">
+                    <i class="fas {% if f.file_type == 'pdf' %}fa-file-pdf{% else %}fa-file-image{% endif %}"></i>
+                  </div>
+                  <div>
+                    <div class="fw-semibold">{{ f.original_filename | truncate(50) }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge {% if f.file_type == 'pdf' %}badge-pdf{% else %}badge-img{% endif %}">
+                  {{ f.file_type | upper }}
+                </span>
+              </td>
+              <td class="text-muted small">{{ f.file_size_display }}</td>
+              <td class="text-muted small">{{ f.content_type }}</td>
+              <td class="text-muted small">{{ f.uploaded_at.strftime('%b %d, %Y %H:%M') }}</td>
+              <td class="text-end">
+                <a
+                  href="{{ url_for('user.download_file', file_id=f.id) }}"
+                  class="btn btn-sm btn-success me-1"
+                >
+                  <i class="fas fa-download me-1"></i>Download
+                </a>
+                <form
+                  method="POST"
+                  action="{{ url_for('user.delete_file', file_id=f.id) }}"
+                  class="d-inline"
+                  onsubmit="return confirm('Delete {{ f.original_filename }}?')"
+                >
+                  <button type="submit" class="btn btn-sm btn-outline-danger">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {# Pagination #}
+      {% if files.pages > 1 %}
+      <div class="card-footer bg-white">
+        <nav>
+          <ul class="pagination pagination-sm mb-0 justify-content-center">
+            {% if files.has_prev %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('user.files', page=files.prev_num, type=file_type_filter) }}">&laquo;</a>
+              </li>
+            {% endif %}
+            {% for pnum in files.iter_pages() %}
+              {% if pnum %}
+                <li class="page-item {% if pnum == files.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('user.files', page=pnum, type=file_type_filter) }}">{{ pnum }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+              {% endif %}
+            {% endfor %}
+            {% if files.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="{{ url_for('user.files', page=files.next_num, type=file_type_filter) }}">&raquo;</a>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      </div>
+      {% endif %}
+
+    {% else %}
+      <div class="empty-state py-5">
+        <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+        <p class="text-muted mb-2">No files found.</p>
+        <a href="{{ url_for('user.dashboard') }}" class="btn btn-primary btn-sm">Upload a File</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

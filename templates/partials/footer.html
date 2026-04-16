@@ -1,0 +1,25 @@
+<footer class="app-footer mt-auto py-3">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-4">
+        <span class="footer-brand">
+          <i class="fas fa-vault me-2"></i>FileVault
+        </span>
+      </div>
+      <div class="col-md-4 text-center">
+        <small class="text-muted">
+          Secure storage - PostgreSQL metadata &bull; AWS S3 ready
+        </small>
+      </div>
+      <div class="col-md-4 text-end">
+        <small class="text-muted">
+          Signed in as
+          <strong>{{ current_user.username }}</strong>
+          <span class="badge {% if current_user.is_admin() %}bg-danger{% else %}bg-secondary{% endif %} ms-1">
+            {{ current_user.role }}
+          </span>
+        </small>
+      </div>
+    </div>
+  </div>
+</footer>
