@@ -10,32 +10,8 @@
   </a>
 </div>
 
-{# ── Filters ──────────────────────────────────────────────────────────── #}
-<div class="card mb-4 shadow-sm">
-  <div class="card-body py-3">
-    <form method="GET" class="row g-2 align-items-end">
-      <div class="col-auto">
-        <label class="form-label small text-muted mb-1">File type</label>
-        <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">All types</option>
-          <option value="pdf"   {% if file_type_filter == 'pdf'   %}selected{% endif %}>PDF</option>
-          <option value="image" {% if file_type_filter == 'image' %}selected{% endif %}>Images</option>
-        </select>
-      </div>
-      <div class="col-auto">
-        <a href="{{ url_for('user.files') }}" class="btn btn-outline-secondary btn-sm">
-          <i class="fas fa-times me-1"></i>Clear
-        </a>
-      </div>
-    </form>
-  </div>
-</div>
 
-{# ── Files table ──────────────────────────────────────────────────────── #}
 <div class="card shadow-sm">
-  <div class="card-header d-flex justify-content-between align-items-center">
-    <span class="text-muted small">{{ files.total }} file(s)</span>
-  </div>
 
   <div class="card-body p-0">
     {% if files.items %}
@@ -46,7 +22,6 @@
               <th>Filename</th>
               <th>Type</th>
               <th>Size</th>
-              <th>Content-Type</th>
               <th>Uploaded</th>
               <th class="text-end">Actions</th>
             </tr>
@@ -69,9 +44,8 @@
                   {{ f.file_type | upper }}
                 </span>
               </td>
-              <td class="text-muted small">{{ f.file_size_display }}</td>
-              <td class="text-muted small">{{ f.content_type }}</td>
-              <td class="text-muted small">{{ f.uploaded_at.strftime('%b %d, %Y %H:%M') }}</td>
+              <td class="text-muted ">{{ f.file_size_display }}</td>
+              <td class="text-muted ">{{ f.uploaded_at.strftime('%b %d, %Y %H:%M') }}</td>
               <td class="text-end">
                 <a
                   href="{{ url_for('user.download_file', file_id=f.id) }}"
@@ -85,8 +59,8 @@
                   class="d-inline"
                   onsubmit="return confirm('Delete {{ f.original_filename }}?')"
                 >
-                  <button type="submit" class="btn btn-sm btn-outline-danger">
-                    <i class="fas fa-trash"></i>
+                  <button type="submit" class="btn btn-sm btn-danger">
+                    <i class="fas fa-trash me-2"></i> Delete
                   </button>
                 </form>
               </td>

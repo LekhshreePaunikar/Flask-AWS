@@ -1,28 +1,16 @@
-/**
- * user.js - JavaScript for the user-facing pages.
- *
- * Responsibilities:
- *  - Drag-and-drop file upload area
- *  - File selection preview (name + size)
- *  - Enable / disable the Upload button based on selection
- *  - Auto-dismiss flash messages after 5 s
- */
-
 document.addEventListener('DOMContentLoaded', () => {
 
-  // ── Upload drop-zone ──────────────────────────────────────────────────────
-  const dropZone   = document.getElementById('dropZone');
-  const fileInput  = document.getElementById('fileInput');
-  const uploadBtn  = document.getElementById('uploadBtn');
-  const clearBtn   = document.getElementById('clearFileBtn');
-  const dropLabel  = document.getElementById('dropLabel');
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const clearBtn = document.getElementById('clearFileBtn');
+  const dropLabel = document.getElementById('dropLabel');
   const filePreview = document.getElementById('filePreview');
   const fileNameEl = document.getElementById('fileName');
   const fileSizeEl = document.getElementById('fileSize');
 
-  if (!dropZone) return; // Not on upload page
+  if (!dropZone) return;
 
-  // Drag visual feedback
   ['dragenter', 'dragover'].forEach(evt => {
     dropZone.addEventListener(evt, e => {
       e.preventDefault();
@@ -33,12 +21,10 @@ document.addEventListener('DOMContentLoaded', () => {
     dropZone.addEventListener(evt, () => dropZone.classList.remove('drag-over'));
   });
 
-  // Drop handler
   dropZone.addEventListener('drop', e => {
     e.preventDefault();
     const dt = e.dataTransfer;
     if (dt && dt.files.length) {
-      // Assign dropped file to the hidden input
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(dt.files[0]);
       fileInput.files = dataTransfer.files;
@@ -46,7 +32,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Click-to-browse already works via <label for="fileInput">
   fileInput.addEventListener('change', () => {
     if (fileInput.files.length) handleFileSelected(fileInput.files[0]);
   });
@@ -59,7 +44,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    // Show preview
     dropLabel.classList.add('d-none');
     filePreview.classList.remove('d-none');
     fileNameEl.textContent = file.name;
@@ -80,7 +64,6 @@ document.addEventListener('DOMContentLoaded', () => {
     clearBtn.classList.add('d-none');
   }
 
-  // ── Auto-dismiss flash messages ───────────────────────────────────────────
   setTimeout(() => {
     document.querySelectorAll('.flash-container .alert').forEach(el => {
       const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
@@ -90,7 +73,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatBytes(bytes) {
   if (bytes === 0) return '0 B';

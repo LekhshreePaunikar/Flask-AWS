@@ -4,14 +4,6 @@ from extensions import db, bcrypt
 
 
 class User(UserMixin, db.Model):
-    """
-    Core user model.
-
-    Designed to map directly to an AWS RDS PostgreSQL table.
-    profile_image_url is intentionally a URL column - in phase 2
-    it will hold an S3 presigned URL or CloudFront CDN URL.
-    """
-
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -29,15 +21,12 @@ class User(UserMixin, db.Model):
         nullable=False,
     )
 
-    # One user → many files; cascade deletes if user is removed
     uploaded_files = db.relationship(
         "UploadedFile",
         backref="owner",
         lazy="dynamic",
         cascade="all, delete-orphan",
     )
-
-    # ── Password helpers ───────────────────────────────────────────────────────
 
     def set_password(self, plaintext: str) -> None:
         """Hash and store password. Never stores plaintext."""
@@ -46,12 +35,8 @@ class User(UserMixin, db.Model):
     def check_password(self, plaintext: str) -> bool:
         return bcrypt.check_password_hash(self.password_hash, plaintext)
 
-    # ── Role helpers ───────────────────────────────────────────────────────────
-
     def is_admin(self) -> bool:
         return self.role == "admin"
-
-    # ── Computed properties ────────────────────────────────────────────────────
 
     @property
     def file_count(self) -> int:

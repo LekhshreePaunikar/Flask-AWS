@@ -1,6 +1,6 @@
-# FileVault
+# Build and Deploy a Scalable Secure Web App on AWS
 
-Secure file management web application built with Flask, PostgreSQL, and AWS S3.
+A Secure file management web application built with Flask, PostgreSQL, and AWS S3.
 Supports user authentication, role-based access control (RBAC), and file upload/download
 with metadata stored in PostgreSQL and binaries stored in S3.
 
@@ -12,48 +12,55 @@ with metadata stored in PostgreSQL and binaries stored in S3.
 - Python 3.11+
 - PostgreSQL running locally
 
+### 1. Create and Activate Virtual Environment
+
 ```bash
-# 1. Clone the repo
-git clone https://github.com/YOUR_USERNAME/filevault.git
-cd filevault
-
-# 2. Create virtual environment
 python3 -m venv venv
-source venv/bin/activate       # Windows: venv\Scripts\activate
+source venv/bin/activate  
+# On Windows:
+venv\Scripts\activate
+```
 
-# 3. Install dependencies
+### 2. Install Dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-# 4. Configure environment
-cp .env.example .env
-# Edit .env - set DATABASE_URL to your local PostgreSQL
+### 3. Configure Environment Variables
 
-# 5. Create the database
+Create an environment file named `.env`
+
+```env
+SECRET_KEY=bnchdflvfUkfut6UTD4dyfbni7d8kDF746kjnfTfui4kuukF
+FLASK_ENV=development
+FLASK_DEBUG=1
+DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/SGA_1
+STORAGE_MODE=local
+ADMIN_EMAIL=admin@example.com
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=AdminPass123!
+```
+
+### 4. Create PostgreSQL Database
+
+```bash
 psql -U postgres -c "CREATE DATABASE filevault;"
+```
 
-# 6. Run (tables + admin created automatically on first start)
+### 5. Run the Application
+
+```bash
 python app.py
 ```
 
-Open: http://localhost:5000
+Access the application at:
 
-**Default admin**: `admin@example.com` / `AdminPass123!` (from `.env`)
-
----
-
-## AWS Deployment (Phase 2)
-
-> Full instructions: [docs/deployment_guide.md](docs/deployment_guide.md)
-
-```bash
-cd deploy/terraform
-cp terraform.tfvars.example terraform.tfvars
-# Fill in terraform.tfvars with real values
-
-terraform init
-terraform apply
-# → Outputs the ALB URL after ~10 minutes
 ```
+http://localhost:5000
+```
+
+> Note: Database tables and admin user are automatically created on first run.
 
 ---
 
@@ -67,7 +74,6 @@ filevault/
 ├── wsgi.py                     Gunicorn WSGI entry point
 ├── gunicorn_config.py          Gunicorn worker / timeout settings
 ├── requirements.txt
-├── .env.example
 │
 ├── models/
 │   ├── user.py                 User model with bcrypt helpers
@@ -83,37 +89,12 @@ filevault/
 │
 ├── templates/                  Jinja2 HTML templates (Bootstrap 5)
 ├── static/                     CSS, JS, local uploads (dev only)
-│
-├── scripts/
-│   ├── bootstrap_ec2.sh        Manual EC2 setup script
-│   ├── start_app.sh            Start Gunicorn
-│   ├── setup_env.sh            Create venv + install requirements
-│   └── init_db.sh              Create tables + seed admin
-│
-├── deploy/
-│   ├── user_data.sh            EC2 user-data (non-Terraform)
-│   ├── systemd/filevault.service  systemd unit file
-│   ├── nginx/filevault.conf    Nginx reverse-proxy config
-│   └── terraform/              Complete Terraform infrastructure
-│       ├── provider.tf
-│       ├── variables.tf
-│       ├── main.tf             Data sources, AMI lookup
-│       ├── network.tf          Default VPC + subnets
-│       ├── security.tf         ALB / app / RDS security groups
-│       ├── s3.tf               Private S3 bucket
-│       ├── iam.tf              EC2 role + least-privilege S3 policy
-│       ├── rds.tf              PostgreSQL RDS instance
-│       ├── alb.tf              ALB + target group + listener
-│       ├── asg.tf              Launch template + ASG + scaling alarms
-│       ├── outputs.tf
-│       ├── userdata.tftpl      Bootstrap script (Terraform template)
-│       └── terraform.tfvars.example
-│
-└── docs/
-    ├── architecture.md         Diagrams + component explanations
-    ├── deployment_guide.md     Step-by-step AWS deployment
-    ├── demo_guide.md           Demo walkthrough script
-    └── security_and_cost.md    Security controls + cost estimate
+|
+|
+├── README.md                   Project Structure and Application Usage Guide
+├── SETUP.md                    Project Setup both Local and Deployment
+├── Project_Report.pdf          Project description and Screen Shots
+
 ```
 
 ---
@@ -121,67 +102,74 @@ filevault/
 ## Architecture
 
 ```
-Browser → ALB → ASG (EC2 × 2) → Flask/Gunicorn
+Browser --> ALB --> ASG (EC2 × 2) --> Flask/Gunicorn
                                  ├── RDS PostgreSQL (metadata)
                                  └── S3 private bucket (files, IAM role)
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the full diagram and Mermaid source.
+---
+
+## Application Usage Guide
+
+### User Flow
+
+1. **Register / Login**
+   - Navigate to `/auth/register` to create an account  
+   - Login via `/auth/login`  
+   - After login, users are redirected to `/user/dashboard` :contentReference[oaicite:0]{index=0}  
+
+2. **Dashboard**
+   - View recent uploaded files and total file count  
+   - Shows latest 10 uploads for the logged-in user :contentReference[oaicite:1]{index=1}  
+
+3. **Upload Files**
+   - Upload files (PDF, PNG, JPG, GIF) from dashboard  
+   - Files are validated and stored via storage service (S3 in production) :contentReference[oaicite:2]{index=2}  
+
+4. **Manage Files**
+   - View all files at `/user/files` with filtering (PDF/Image)  
+   - Download files via `/user/file/<id>/download` (uses presigned URLs in S3)  
+   - Delete files via `/user/file/<id>/delete` (soft delete) :contentReference[oaicite:3]{index=3}  
+
+5. **Profile Management**
+   - Update username/email and change password at `/user/profile`  
+   - Includes validation for uniqueness and password rules :contentReference[oaicite:4]{index=4}  
 
 ---
 
-## Key Design Decisions
+### Admin Flow
 
-| Decision | Rationale |
-|----------|-----------|
-| Storage abstraction in `services/storage_service.py` | Route handlers never call boto3; switching S3↔local requires only an env var change |
-| IAM role - no static keys on EC2 | boto3 uses instance metadata credential chain; zero credential rotation burden |
-| S3 key: `uploads/{user_id}/{uuid}.ext` | Per-user logical isolation; enables future per-user lifecycle policies |
-| ProxyFix middleware | ALB forwards `X-Forwarded-Proto` and `X-Forwarded-For`; without ProxyFix, Flask sees the wrong scheme and client IP |
-| `/health` endpoint | ALB target group health check tests both app and DB reachability |
-| Single `Config` base + `ProductionConfig` subclass | Shared defaults; production adds secure cookies and disables debug |
-| IMDSv2 required in Launch Template | Prevents SSRF attacks from leaking instance credentials via metadata endpoint |
+1. **Admin Login**
+   - Login via `/auth/login` using admin credentials  
+   - Automatically redirected to `/admin/dashboard` :contentReference[oaicite:5]{index=5}  
 
----
+2. **Admin Dashboard**
+   - View system-wide metrics:
+     - Total users
+     - Total files
+     - Total admins  
+   - Displays recent users and recent uploads :contentReference[oaicite:6]{index=6}  
 
-## Environment Variables
+3. **User Management**
+   - View all users at `/admin/users` with search support  
+   - View individual user details at `/admin/user/<id>`  
+   - Activate/Deactivate users via `/admin/user/<id>/toggle_active` :contentReference[oaicite:7]{index=7}  
 
-See [`.env.example`](.env.example) for the full reference.
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `SECRET_KEY` | Always | Flask session signing key |
-| `DATABASE_URL` | Always | PostgreSQL connection string |
-| `FLASK_ENV` | Always | `development` or `production` |
-| `STORAGE_MODE` | Always | `local` or `s3` |
-| `S3_BUCKET_NAME` | S3 mode | Bucket for uploads |
-| `AWS_REGION` | S3 mode | Default: `ap-south-1` |
-| `AWS_ACCESS_KEY_ID` | Local dev only | Not set on EC2 (uses IAM role) |
-| `AWS_SECRET_ACCESS_KEY` | Local dev only | Not set on EC2 (uses IAM role) |
-| `PROXY_FIX` | Production | Set `true` behind ALB |
-| `ADMIN_EMAIL` | Seed | Created on first startup |
+4. **File Management**
+   - View all uploaded files at `/admin/files`  
+   - Filter by:
+     - File type (PDF/Image)
+     - User
+     - Search (filename/email/username)  
+   - Provides complete system visibility :contentReference[oaicite:8]{index=8}  
 
 ---
 
-## Running Tests
+### Access Control
 
-```bash
-python3 -c "
-import sys
-sys.path.insert(0, '.')
-from app import create_app
-from config import Config
+- Authentication handled via Flask-Login (`login_required`)  
+- Admin routes protected using custom `admin_required` decorator  
+- Users can only access their own files  
+- Admins have full system-wide access :contentReference[oaicite:9]{index=9}  
 
-class TestConfig(Config):
-    TESTING = True
-    SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
-    SECRET_KEY = 'test'
-    STORAGE_MODE = 'local'
-
-app = create_app(TestConfig)
-with app.test_client() as c:
-    assert c.get('/health').status_code == 200
-    assert c.get('/auth/login').status_code == 200
-print('All smoke tests passed.')
-"
-```
+---

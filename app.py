@@ -1,15 +1,3 @@
-"""
-app.py - Application factory.
-
-Usage:
-  Local dev:   python app.py
-  Gunicorn:    gunicorn -c gunicorn_config.py wsgi:application
-  Tests:       create_app(TestConfig)
-
-Environment variable FLASK_ENV controls which config class is loaded:
-  development (default) → DevelopmentConfig
-  production            → ProductionConfig
-"""
 import logging
 import os
 from datetime import datetime
@@ -30,12 +18,8 @@ def create_app(config_class=None) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
 
-    # ── Logging ────────────────────────────────────────────────────────────────
     _configure_logging(app)
 
-    # ── ProxyFix - must be applied before any request handling ────────────────
-    # Enabled in production via config.PROXY_FIX=True so Flask correctly
-    # reads client IP, HTTPS scheme, and host from ALB forwarded headers.
     if app.config.get("PROXY_FIX"):
         n = app.config.get("PROXY_FIX_NUM_PROXIES", 1)
         app.wsgi_app = ProxyFix(
@@ -43,19 +27,16 @@ def create_app(config_class=None) -> Flask:
         )
         app.logger.info("ProxyFix enabled (x_for=%d)", n)
 
-    # ── Extensions ─────────────────────────────────────────────────────────────
     db.init_app(app)
     bcrypt.init_app(app)
     login_manager.init_app(app)
 
-    # ── User loader ────────────────────────────────────────────────────────────
     from models.user import User
 
     @login_manager.user_loader
     def load_user(user_id: str):
         return User.query.get(int(user_id))
 
-    # ── Blueprints ─────────────────────────────────────────────────────────────
     from controllers.auth import auth_bp
     from controllers.user import user_bp
     from controllers.admin import admin_bp
@@ -64,7 +45,6 @@ def create_app(config_class=None) -> Flask:
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
 
-    # ── Routes ─────────────────────────────────────────────────────────────────
 
     @app.route("/")
     def index():
@@ -76,15 +56,6 @@ def create_app(config_class=None) -> Flask:
 
     @app.route("/health")
     def health():
-        """
-        ALB target group health check endpoint.
-
-        Returns HTTP 200 with JSON {"status": "healthy"} when the app and
-        database are reachable. Returns 503 on DB failure.
-
-        This endpoint intentionally leaks no secrets, user data, or internal
-        state - safe to leave open to the ALB health checker.
-        """
         try:
             db.session.execute(text("SELECT 1"))
             return jsonify(
@@ -96,20 +67,18 @@ def create_app(config_class=None) -> Flask:
             app.logger.error("Health check failed: %s", exc)
             return jsonify(status="unhealthy", reason="database_unreachable"), 503
 
-    # ── Error handlers ─────────────────────────────────────────────────────────
     @app.errorhandler(403)
     def forbidden(e):
-        return render_template("errors/403.html"), 403
-
+        return "403 Forbidden", 403
+    
     @app.errorhandler(404)
     def not_found(e):
-        return render_template("errors/404.html"), 404
-
+        return "404 Not Found", 404
+    
     @app.errorhandler(413)
     def too_large(e):
-        return render_template("errors/413.html"), 413
+        return "413 Payload Too Large", 413
 
-    # ── DB init + seed ─────────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
         _seed_admin(app)
@@ -118,10 +87,8 @@ def create_app(config_class=None) -> Flask:
 
 
 def _configure_logging(app: Flask) -> None:
-    """Set up structured logging suitable for production (stdout → journald → CloudWatch)."""
     level = getattr(logging, app.config.get("LOG_LEVEL", "INFO").upper(), logging.INFO)
 
-    # Root + werkzeug loggers
     logging.basicConfig(
         level=level,
         format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -134,10 +101,6 @@ def _configure_logging(app: Flask) -> None:
 
 
 def _seed_admin(app: Flask) -> None:
-    """
-    Create the initial admin account from environment variables.
-    Idempotent - safe to run on every startup.
-    """
     from models.user import User
 
     admin_email = app.config["ADMIN_EMAIL"]
@@ -159,6 +122,6 @@ if __name__ == "__main__":
     application = create_app()
     application.run(
         host="0.0.0.0",
-        port=application.config.get("APP_PORT", 5000),
+        port=application.config.get("APP_PORT", 8000),
         debug=application.debug,
     )

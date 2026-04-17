@@ -1,25 +1,20 @@
 <header class="app-header">
-  <nav class="navbar navbar-expand-lg {% if current_user.is_admin() %}navbar-admin{% else %}navbar-user{% endif %} shadow-sm">
+  <nav
+    class="navbar navbar-expand-lg {% if current_user.is_admin() %}navbar-admin{% else %}navbar-user{% endif %} shadow-sm">
     <div class="container">
 
-      {# ── LEFT: Profile avatar + dropdown ─────────────────────────────── #}
       <div class="navbar-brand-wrap">
         <div class="dropdown">
-          <a
-            href="#"
-            class="d-flex align-items-center text-decoration-none dropdown-toggle profile-toggle"
-            id="profileDropdown"
-            data-bs-toggle="dropdown"
-            aria-expanded="false"
-          >
+          <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle profile-toggle"
+            id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
             <div class="avatar-circle">
               {% if current_user.profile_image_url %}
-                <img src="{{ current_user.profile_image_url }}" alt="Avatar" class="avatar-img" />
+              <img src="{{ current_user.profile_image_url }}" alt="Avatar" class="avatar-img" />
               {% else %}
-                <span class="avatar-initials">{{ current_user.username[0] | upper }}</span>
+              <span class="avatar-initials">{{ current_user.username[0] | upper }}</span>
               {% endif %}
             </div>
-            <span class="avatar-name ms-2 d-none d-md-inline">{{ current_user.username }}</span>
+            <span class="avatar-name text-dark ms-2 d-none d-md-inline">{{ current_user.username }}</span>
           </a>
 
           <ul class="dropdown-menu profile-dropdown shadow" aria-labelledby="profileDropdown">
@@ -27,18 +22,17 @@
               <p class="mb-0 fw-bold">{{ current_user.username }}</p>
               <small class="text-muted">{{ current_user.email }}</small>
             </li>
-            <li><hr class="dropdown-divider my-1" /></li>
+            <li>
+              <hr class="dropdown-divider my-1" />
+            </li>
             <li>
               <a class="dropdown-item" href="{{ url_for('user.profile') }}">
                 <i class="fas fa-user-cog fa-fw me-2"></i>Edit Profile
               </a>
             </li>
             <li>
-              <a class="dropdown-item" href="{{ url_for('user.profile') }}#password">
-                <i class="fas fa-key fa-fw me-2"></i>Change Password
-              </a>
+              <hr class="dropdown-divider my-1" />
             </li>
-            <li><hr class="dropdown-divider my-1" /></li>
             <li>
               <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
                 <i class="fas fa-sign-out-alt fa-fw me-2"></i>Sign Out
@@ -48,58 +42,32 @@
         </div>
       </div>
 
-      {# ── CENTER: App label ────────────────────────────────────────────── #}
       <div class="navbar-center-label">
         {% if current_user.is_admin() %}
-          <span class="dashboard-label admin-label">
-            <i class="fas fa-shield-alt me-2"></i>Admin Dashboard
-          </span>
+        <span class="dashboard-label admin-label">
+          <i class="fas fa-shield-alt me-2"></i>Admin Dashboard
+        </span>
         {% else %}
-          <a href="{{ url_for('user.dashboard') }}" class="dashboard-label user-label text-decoration-none">
-            <i class="fas fa-vault me-2"></i>FileVault
-          </a>
+        <a href="{{ url_for('user.dashboard') }}" class="dashboard-label user-label text-decoration-none">
+          <i class="fas fa-user me-2"></i>User Dashboard
+        </a>
         {% endif %}
       </div>
 
-      {# ── RIGHT: Nav links + role badge ───────────────────────────────── #}
       <div class="navbar-nav-right d-flex align-items-center gap-1">
         {% if current_user.is_admin() %}
-          <a
-            class="nav-link-pill {% if request.endpoint == 'admin.dashboard' %}active{% endif %}"
-            href="{{ url_for('admin.dashboard') }}"
-          >
-            <i class="fas fa-tachometer-alt me-1"></i><span class="d-none d-md-inline">Overview</span>
-          </a>
-          <a
-            class="nav-link-pill {% if 'admin.users' in (request.endpoint or '') %}active{% endif %}"
-            href="{{ url_for('admin.users') }}"
-          >
-            <i class="fas fa-users me-1"></i><span class="d-none d-md-inline">Users</span>
-          </a>
-          <a
-            class="nav-link-pill {% if 'admin.files' in (request.endpoint or '') %}active{% endif %}"
-            href="{{ url_for('admin.files') }}"
-          >
-            <i class="fas fa-file-alt me-1"></i><span class="d-none d-md-inline">Files</span>
-          </a>
+
         {% else %}
-          <a
-            class="nav-link-pill {% if request.endpoint == 'user.dashboard' %}active{% endif %}"
-            href="{{ url_for('user.dashboard') }}"
-          >
-            <i class="fas fa-home me-1"></i><span class="d-none d-md-inline">Dashboard</span>
-          </a>
-          <a
-            class="nav-link-pill {% if request.endpoint == 'user.files' %}active{% endif %}"
-            href="{{ url_for('user.files') }}"
-          >
-            <i class="fas fa-folder me-1"></i><span class="d-none d-md-inline">My Files</span>
-          </a>
+        <a class="nav-link-pill {% if request.endpoint == 'user.dashboard' %}active{% endif %}"
+          href="{{ url_for('user.dashboard') }}">
+          <i class="fas fa-home me-1"></i><span class="d-none d-md-inline">Dashboard</span>
+        </a>
+        <a class="nav-link-pill {% if request.endpoint == 'user.files' %}active{% endif %}"
+          href="{{ url_for('user.files') }}">
+          <i class="fas fa-folder me-1"></i><span class="d-none d-md-inline">My Files</span>
+        </a>
         {% endif %}
 
-        <span class="role-badge ms-2 badge {% if current_user.is_admin() %}bg-danger{% else %}bg-primary{% endif %}">
-          {{ current_user.role | capitalize }}
-        </span>
       </div>
 
     </div>

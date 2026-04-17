@@ -10,7 +10,6 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 _EMAIL_RE = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 
-
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if current_user.is_authenticated:
@@ -75,9 +74,6 @@ def logout():
     logout_user()
     flash("You have been signed out.", "info")
     return redirect(url_for("auth.login"))
-
-
-# ── Helpers ────────────────────────────────────────────────────────────────────
 
 
 def _role_redirect():

@@ -28,9 +28,6 @@ ALLOWED_MIMETYPES = {
 }
 
 
-# ── Dashboard ──────────────────────────────────────────────────────────────────
-
-
 @user_bp.route("/dashboard")
 @login_required
 def dashboard():
@@ -44,9 +41,6 @@ def dashboard():
         user_id=current_user.id, is_deleted=False
     ).count()
     return render_template("user/dashboard.html", files=recent, total_files=total)
-
-
-# ── File list ──────────────────────────────────────────────────────────────────
 
 
 @user_bp.route("/files")
@@ -63,9 +57,6 @@ def files():
         page=page, per_page=20, error_out=False
     )
     return render_template("user/files.html", files=pagination, file_type_filter=type_filter)
-
-
-# ── Upload ─────────────────────────────────────────────────────────────────────
 
 
 @user_bp.route("/upload", methods=["POST"])
@@ -113,16 +104,12 @@ def upload():
     return redirect(url_for("user.dashboard"))
 
 
-# ── Download ───────────────────────────────────────────────────────────────────
-
 
 @user_bp.route("/file/<int:file_id>/download")
 @login_required
 def download_file(file_id):
     record = UploadedFile.query.get_or_404(file_id)
 
-    # OWNERSHIP CHECK — users can only download their own files.
-    # Admin is the only exception; admin bypass is explicit.
     if record.user_id != current_user.id and not current_user.is_admin():
         abort(403)
 
@@ -133,16 +120,12 @@ def download_file(file_id):
         flash("Could not generate a download link. Please try again.", "danger")
         return redirect(url_for("user.files"))
 
-    # Local development: serve directly from uploads folder
     return send_from_directory(
         current_app.config["LOCAL_UPLOAD_FOLDER"],
         record.stored_filename,
         as_attachment=True,
         download_name=record.original_filename,
     )
-
-
-# ── Delete (soft) ──────────────────────────────────────────────────────────────
 
 
 @user_bp.route("/file/<int:file_id>/delete", methods=["POST"])
@@ -157,9 +140,6 @@ def delete_file(file_id):
     db.session.commit()
     flash("File removed.", "success")
     return redirect(url_for("user.files"))
-
-
-# ── Profile ────────────────────────────────────────────────────────────────────
 
 
 @user_bp.route("/profile", methods=["GET", "POST"])
@@ -220,9 +200,6 @@ def _handle_password_change():
     current_user.set_password(new_pw)
     db.session.commit()
     flash("Password changed successfully.", "success")
-
-
-# ── Internal ───────────────────────────────────────────────────────────────────
 
 
 def _allowed(filename: str, content_type: str) -> bool:

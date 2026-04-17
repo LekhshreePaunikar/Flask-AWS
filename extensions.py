@@ -1,9 +1,3 @@
-"""
-Shared Flask extension instances.
-
-Instantiated here (without an app) to avoid circular imports.
-Each extension is bound to the app in create_app() via .init_app().
-"""
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
 from flask_login import LoginManager

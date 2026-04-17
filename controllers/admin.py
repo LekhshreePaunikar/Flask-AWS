@@ -10,15 +10,7 @@ from models.user import User
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 
-# ── RBAC decorator ─────────────────────────────────────────────────────────────
-
-
 def admin_required(f):
-    """
-    Route decorator that returns 403 for any non-admin caller.
-    Applied in addition to @login_required so both auth and role are checked.
-    """
-
     @wraps(f)
     def decorated(*args, **kwargs):
         if not current_user.is_authenticated or not current_user.is_admin():
@@ -26,9 +18,6 @@ def admin_required(f):
         return f(*args, **kwargs)
 
     return decorated
-
-
-# ── Dashboard ──────────────────────────────────────────────────────────────────
 
 
 @admin_bp.route("/dashboard")
@@ -55,9 +44,6 @@ def dashboard():
         recent_files=recent_files,
         recent_users=recent_users,
     )
-
-
-# ── User management ────────────────────────────────────────────────────────────
 
 
 @admin_bp.route("/users")
@@ -110,9 +96,6 @@ def toggle_user_active(user_id):
     status = "activated" if user.is_active else "deactivated"
     flash(f"User {user.email} has been {status}.", "success")
     return redirect(url_for("admin.user_detail", user_id=user_id))
-
-
-# ── File management ────────────────────────────────────────────────────────────
 
 
 @admin_bp.route("/files")
